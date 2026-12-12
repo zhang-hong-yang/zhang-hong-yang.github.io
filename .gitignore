@@ -28,3 +28,8 @@ assets/js/dist
 
 # tmp
 tmp/
+
+# Hidden system files
+*~
+.DS_Store
+Thumbs.db

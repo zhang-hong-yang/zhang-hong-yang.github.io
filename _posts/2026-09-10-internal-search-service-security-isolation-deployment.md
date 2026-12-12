@@ -197,7 +197,7 @@ cd /data/search/images
 docker load -i search-service-1.0.1.tar
 
 # 检查镜像内置元数据（User、默认端口与启动命令）
-docker inspect search-service:1.0.1 --format 'User={{.Config.User}} Exposed={{json .Config.ExposedPorts}} Cmd={{json .Config.Cmd}}'
+{% raw %}docker inspect search-service:1.0.1 --format 'User={{.Config.User}} Exposed={{json .Config.ExposedPorts}} Cmd={{json .Config.Cmd}}'{% endraw %}
 ```
 
 > [!TIP]
