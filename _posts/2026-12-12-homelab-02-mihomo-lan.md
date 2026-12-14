@@ -206,4 +206,4 @@ curl --noproxy "" -x socks5h://127.0.0.1:7890 --max-time 10 \
 
 ---
 
-**系列导航**　[1. PVE 与 EasyTier](/posts/homelab-01-easytier-pve/) · **2. Clash 分流** · [3. 泛域名证书](/posts/homelab-03-wildcard-tls/) · [4. Nginx 反代](/posts/homelab-04-nginx-services/) · [5. 家庭导航](/posts/homelab-05-navigation/)
+**系列导航**　[1. PVE 与 EasyTier](/posts/homelab-01-easytier-pve/) · **2. Clash 分流** · [3. 泛域名证书](/posts/homelab-03-wildcard-tls/) · [4. Nginx 反代](/posts/homelab-04-nginx-services/) · [5. 家庭导航](/posts/homelab-05-navigation/) · [6. AdGuard Home](/posts/homelab-06-adguard-home/)

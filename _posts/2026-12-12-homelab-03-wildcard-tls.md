@@ -142,4 +142,4 @@ openssl s_client -connect 172.23.40.20:443 \
 
 ---
 
-**系列导航**　[1. PVE 与 EasyTier](/posts/homelab-01-easytier-pve/) · [2. Clash 分流](/posts/homelab-02-mihomo-lan/) · **3. 泛域名证书** · [4. Nginx 反代](/posts/homelab-04-nginx-services/) · [5. 家庭导航](/posts/homelab-05-navigation/)
+**系列导航**　[1. PVE 与 EasyTier](/posts/homelab-01-easytier-pve/) · [2. Clash 分流](/posts/homelab-02-mihomo-lan/) · **3. 泛域名证书** · [4. Nginx 反代](/posts/homelab-04-nginx-services/) · [5. 家庭导航](/posts/homelab-05-navigation/) · [6. AdGuard Home](/posts/homelab-06-adguard-home/)
