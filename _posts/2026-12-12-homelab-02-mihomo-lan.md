@@ -134,6 +134,76 @@ curl --noproxy '*' --max-time 10 -sSL -o /dev/null \
 
 如果客户端使用 Fake-IP，手机看到一个合成地址并不奇怪。关键在于 Mihomo 能否保留目标域名，以及最终拨号的一端能否解析并访问真实地址。不要仅因看到合成地址就把整个家庭域名改成强制直连。
 
+## 五、VPS 上能打开，走同一台 VPS 的 Xray 却超时
+
+这次排查时，切到 A 能打开家庭导航，切到 B、C 就失败。登录 B 和 C，直接用 curl 访问导航站都返回 200。前一节的命令验证了 VPS 到家里的链路，但请求没有经过 Xray。接下来要看 **Xray 把请求交给哪个出站，以及这个出站是否允许连接最终地址**。
+
+在 3x-ui v3.12.0、Xray-core v26.11.9 上，我保留了默认出站的私网限制，给自用入站单独配置了一个 Freedom 出站。这里用前面的路由器域名举例。
+
+| 客户端交给 Xray 的目标 | 原配置下发生了什么 |
+| --- | --- |
+| `172.23.40.20:443` | 路由先命中 `geoip:private`，直接进入 `blocked` |
+| `wrt.home.example.com:443` | 在本例的 `AsIs` 策略下，域名走到了 `direct`，解析出的私网地址又被 Freedom 的 `finalRules` 拦下 |
+
+所以，日志里看到 `direct` 也可能超时。实测只改路由时，IP 请求从 `blocked` 变成了 `direct`，页面仍然打不开。
+
+### 先建专用出站
+
+进入 **3x-ui → Xray 设置 → 出站规则**，新增协议为 `freedom`、标签为 `easytier-direct` 的出站。下面是单个出站对象。如果编辑框只接受 `settings`，就只填里面的内容。
+
+```json
+{
+  "tag": "easytier-direct",
+  "protocol": "freedom",
+  "settings": {
+    "finalRules": [
+      { "action": "allow", "ip": ["172.23.40.0/24", "10.42.8.0/24"] },
+      { "action": "block", "ip": ["geoip:private"] },
+      { "action": "allow" }
+    ]
+  }
+}
+```
+
+把允许的地址放在私网拦截之前。这里同时开放家庭局域网和 EasyTier 网段，选中入站的所有用户都能尝试连接这些地址的任意端口。若只访问家庭反代，建议把这里和下方 IP 规则的地址列表都缩小到 `["172.23.40.20/32"]`，再给两条路由都加上 `"port": "443"`。不要加入 `127.0.0.0/8`，否则可能把 VPS 本机的管理服务也开放给代理用户。
+
+### 再把域名和 IP 分成两条路由
+
+进入 **Xray 设置 → 路由规则**，在原有 `geoip:private → blocked` 之前插入下面两条规则，保留顶部的 API 规则。两条都在「入站标签」中勾选允许回家的节点，出站都选 `easytier-direct`。示例中的标签请按本机实际入站替换。
+
+```json
+[
+  {
+    "type": "field",
+    "inboundTag": ["in-10443-tcp", "in-10080-tcp", "in-10444-tcp"],
+    "ip": ["172.23.40.0/24", "10.42.8.0/24"],
+    "outboundTag": "easytier-direct"
+  },
+  {
+    "type": "field",
+    "inboundTag": ["in-10443-tcp", "in-10080-tcp", "in-10444-tcp"],
+    "domain": ["domain:home.example.com"],
+    "outboundTag": "easytier-direct"
+  }
+]
+```
+
+同一条规则里的不同字段要同时满足。把域名和 IP 填进同一行，只有 IP 的请求就无法满足域名条件。拆开后，两条规则各自仍受入站标签限制。共享给其他人的入站不要勾选，也不要把入站标签留空。
+
+### 从外网验证两种目标
+
+保存并重启 Xray。在外网电脑上把「📡 内网访问」切到待测节点，下面的 `7890` 换成 Mihomo 本机的 SOCKS 或 mixed 端口。第一条把域名交给代理，第二条指定连接 IP，同时保留原域名用于 TLS 和 HTTP。
+
+```bash
+curl --noproxy "" -x socks5h://127.0.0.1:7890 --max-time 10 \
+  -sS -o /dev/null -w '%{http_code}\n' https://wrt.home.example.com/
+curl --noproxy "" -x socks5h://127.0.0.1:7890 --max-time 10 \
+  --connect-to wrt.home.example.com:443:172.23.40.20:443 \
+  -sS -o /dev/null -w '%{http_code}\n' https://wrt.home.example.com/
+```
+
+这里的 `127.0.0.1` 指电脑上运行的 Mihomo。逐个切换节点，在 Clash 连接面板确认实际出口。如果开启了 Xray 访问日志，再核对目标和类似 `[in-10443-tcp -> easytier-direct]` 的记录。启用嗅探时，目标 IP 可能被还原成域名。最后与上一节的直连结果对照，尤其要区分路由器正常返回的登录页和代理超时。
+
 ---
 
 **系列导航**　[1. PVE 与 EasyTier](/posts/homelab-01-easytier-pve/) · **2. Clash 分流** · [3. 泛域名证书](/posts/homelab-03-wildcard-tls/) · [4. Nginx 反代](/posts/homelab-04-nginx-services/) · [5. 家庭导航](/posts/homelab-05-navigation/)
